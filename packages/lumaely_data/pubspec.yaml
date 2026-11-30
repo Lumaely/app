@@ -17,7 +17,7 @@ dependencies:
     path: ../lumaely_crypto
   meta: ^1.19.0
   path: ^1.9.1
-  sqlite3: ^3.9.1
+  sqlite3: ^3.9.2
 
 dev_dependencies:
   build_runner: ^2.16.1
