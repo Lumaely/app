@@ -18,7 +18,7 @@ dependencies:
   flutter_launcher_icons: ^0.14.4
   flutter_riverpod: ^3.4.3
   flutter_secure_storage: ^11.2.0
-  go_router: ^18.1.4
+  go_router: ^18.1.5
   intl: ^0.20.3
   lumaely_core:
     path: ../packages/lumaely_core
@@ -28,7 +28,7 @@ dependencies:
     path: ../packages/lumaely_data
   lumaely_ui:
     path: ../packages/lumaely_ui
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
   path: ^1.9.1
   path_provider: ^2.1.6
   riverpod_annotation: ^4.0.8
