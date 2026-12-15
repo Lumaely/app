@@ -13,6 +13,7 @@ resolution: workspace
 
 dependencies:
   cupertino_icons: ^2.0.0
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   flutter_launcher_icons: ^0.14.4
