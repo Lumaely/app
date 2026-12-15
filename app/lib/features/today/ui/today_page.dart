@@ -61,8 +61,9 @@ class TodayPage extends ConsumerWidget {
                     today: today,
                     entries: week,
                     isFirstDay: written.isEmpty,
-                    // FIXME: a written day opens its page, once it exists
-                    onDayTap: write,
+                    onDayTap: (date) => week.containsKey(date)
+                        ? context.push(RouterPaths.dayOn(date))
+                        : write(date),
                   ),
                 ],
               ),
