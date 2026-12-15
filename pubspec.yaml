@@ -9,7 +9,7 @@ workspace:
   - packages/*
   - widgetbook
 dev_dependencies:
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 hooks:
   user_defines:
