@@ -199,6 +199,36 @@ void main() {
     }
   });
 
+  testWidgets('wrapDay gets every day of the month, once', (tester) async {
+    final wrapped = <LocalDate>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LmThemeData.dawn,
+        home: Scaffold(
+          body: LmMonthCalendar(
+            year: 2026,
+            month: 2,
+            entries: const {},
+            today: LocalDate(2026, 2, 10),
+            wrapDay: (date, day) {
+              wrapped.add(date);
+              return KeyedSubtree(key: ValueKey(date), child: day);
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(wrapped, [for (var d = 1; d <= 28; d++) LocalDate(2026, 2, d)]);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey(LocalDate(2026, 2, 14))),
+        matching: find.byType(LmCalendarDay),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the action goes after the title, on its line', (tester) async {
     await tester.pumpWidget(
       _app(
