@@ -1,10 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoMenuItem;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumaely/app.dart';
 import 'package:lumaely/core/router/app_router.dart';
 import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/data/vault/vault_state.dart';
+import 'package:lumaely/features/entry/ui/edit_entry_page.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
 import 'package:lumaely/features/journal/application/journal_view.dart';
 import 'package:lumaely/features/journal/ui/day_page.dart';
@@ -290,6 +292,103 @@ void main() {
       await tester.tap(find.text(view));
       await tester.pumpAndSettle();
     }
+
+    group('long press on a written day', () {
+      Finder rowOf(LocalDate date) => find.byWidgetPredicate(
+        (widget) => widget is LmDayRow && widget.entry.date == date,
+      );
+
+      Future<void> deleteIt(WidgetTester tester) async {
+        await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete entry'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('list: Delete asks, then the day is gone from the list', (
+        tester,
+      ) async {
+        await writeDays([2, 5]);
+        await launchOn(tester, JournalView.list);
+
+        await tester.longPress(rowOf(today.addDays(-2)));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit'), findsOneWidget);
+        await deleteIt(tester);
+
+        expect(entries.days.keys, [today.addDays(-5)]);
+        expect(rowOf(today.addDays(-2)), findsNothing);
+        expect(rowOf(today.addDays(-5)), findsOneWidget);
+        expect(find.byType(JournalPage), findsOneWidget);
+      });
+
+      testWidgets('month: Edit opens the edit page', (tester) async {
+        await writeDays([2]);
+        await launchOn(tester, JournalView.month);
+
+        await tester.longPress(dayCell(today.addDays(-2)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Edit'));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.widget<EditEntryPage>(find.byType(EditEntryPage)).date,
+          today.addDays(-2),
+        );
+      });
+
+      testWidgets('month: Delete, from the calendar', (tester) async {
+        await writeDays([2]);
+        await launchOn(tester, JournalView.month);
+
+        await tester.longPress(dayCell(today.addDays(-2)));
+        await tester.pumpAndSettle();
+        await deleteIt(tester);
+
+        expect(entries.days, isEmpty);
+        final calendar = tester.widget<LmMonthCalendar>(
+          find.byType(LmMonthCalendar),
+        );
+        expect(calendar.entries, isEmpty);
+      });
+
+      testWidgets('a day not written: no menu', (tester) async {
+        await writeDays([2]);
+        await launchOn(tester, JournalView.month);
+
+        await tester.longPress(dayCell(today.addDays(-3)));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Delete'), findsNothing);
+      });
+
+      testWidgets('scrolling calendar: the same menu', (tester) async {
+        await writeDays([2]);
+        await launchOn(tester, JournalView.scrollingCalendar);
+
+        await tester.longPress(dayCell(today.addDays(-2)));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit'), findsOneWidget);
+        expect(find.text('Delete'), findsOneWidget);
+      });
+
+      testWidgets('screen readers: Edit and Delete are actions of the day', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await writeDays([2]);
+        await launchOn(tester, JournalView.list);
+
+        final actions = tester
+            .getSemantics(rowOf(today.addDays(-2)))
+            .getSemanticsData()
+            .customSemanticsActionIds!
+            .map((id) => CustomSemanticsAction.getAction(id)!.label);
+        expect(actions, ['Edit', 'Delete']);
+        semantics.dispose();
+      });
+    });
 
     testWidgets('month by default, this month', (tester) async {
       await launchOn(tester, null);
