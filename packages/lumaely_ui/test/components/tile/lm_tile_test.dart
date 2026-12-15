@@ -119,6 +119,33 @@ void main() {
       expect(find.byType(LmIcon), findsNothing);
     });
 
+    testWidgets('destructive: red title and icon, no chevron', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _app(
+          LmTile(
+            child: LmTileRow(
+              leading: const LmIcon(LmIcons.trash, size: 20),
+              title: 'Delete this entry',
+              destructive: true,
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(LmTileRow));
+
+      final red = LmThemeData.dawn.extension<LmTheme>()!.colors.errorText;
+      final title = tester.widget<Text>(find.text('Delete this entry'));
+      final icon = tester.element(find.byType(LmIcon));
+
+      expect(taps, 1);
+      expect(title.style?.color, red);
+      expect(IconTheme.of(icon).color, red);
+      // the trash icon only
+      expect(find.byType(LmIcon), findsOneWidget);
+    });
+
     testWidgets('is one button for screen readers', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -314,5 +341,29 @@ void main() {
         },
       );
     }
+
+    testWidgets('$name destructive row meets the accessibility guidelines', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          LmTile(
+            child: LmTileRow(
+              leading: const LmIcon(LmIcons.trash, size: 20),
+              title: 'Delete this entry',
+              destructive: true,
+              onTap: () {},
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+    });
   }
 }
