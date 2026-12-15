@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lumaely/core/router/router_paths.dart';
+import 'package:lumaely/core/ui/delete_day.dart';
 import 'package:lumaely/core/ui/load_error.dart';
 import 'package:lumaely/data/moments/moments_provider.dart';
 import 'package:lumaely/features/entry/application/entry_draft.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 /// changes a written day, all in one page
 /// - Save saves the moods and the journal at once, then goes back
 /// - leaving with changes asks first
+/// - Delete (written days only) asks first, then goes to the journal
 class EditEntryPage extends ConsumerStatefulWidget {
   const new({required this.date, super.key});
 
@@ -27,6 +29,9 @@ class EditEntryPage extends ConsumerStatefulWidget {
 class _EditEntryPageState extends ConsumerState<EditEntryPage> {
   var _triedSave = false;
   var _saving = false;
+  var _deleting = false;
+
+  bool get _busy => _saving || _deleting;
 
   EntryEditorProvider get _provider => entryEditorProvider(widget.date);
 
@@ -54,6 +59,26 @@ class _EditEntryPageState extends ConsumerState<EditEntryPage> {
     if (mounted) {
       setState(() => _saving = false);
       _leave();
+    }
+  }
+
+  Future<void> _delete() async {
+    final deleted = await deleteDay(
+      context,
+      ref,
+      widget.date,
+      onDeleting: () => setState(() => _deleting = true),
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (deleted) {
+      // the day page would be empty now
+      context.go(RouterPaths.journal);
+    } else {
+      setState(() => _deleting = false);
     }
   }
 
@@ -86,9 +111,9 @@ class _EditEntryPageState extends ConsumerState<EditEntryPage> {
     final hasChanges = draft.value?.hasChanges ?? false;
 
     return PopScope(
-      canPop: !_saving && !hasChanges,
+      canPop: !_busy && !hasChanges,
       onPopInvokedWithResult: (didPop, _) async {
-        if (!didPop && !_saving) {
+        if (!didPop && !_busy) {
           await _cancel();
         }
       },
@@ -110,12 +135,12 @@ class _EditEntryPageState extends ConsumerState<EditEntryPage> {
                   // FIXME: english for now, the locale comes with translations
                   title: DateFormat('EEE, MMM d, y')
                       .format(widget.date.toDateTime()),
-                  onBack: _saving ? null : _cancel,
+                  onBack: _busy ? null : _cancel,
                   action: LmButton(
                     label: 'Save',
                     variant: LmButtonVariant.text,
                     loading: _saving,
-                    onPressed: hasChanges ? _save : null,
+                    onPressed: hasChanges && !_deleting ? _save : null,
                   ),
                 ),
               ),
@@ -124,8 +149,9 @@ class _EditEntryPageState extends ConsumerState<EditEntryPage> {
                   AsyncValue(:final value?) => _Form(
                     date: widget.date,
                     draft: value,
-                    saving: _saving,
+                    busy: _busy,
                     showErrors: _triedSave,
+                    onDelete: _delete,
                   ),
                   AsyncValue(hasError: true) => LoadError(
                     message: 'This day could not be read.',
@@ -147,16 +173,21 @@ class _Form extends ConsumerStatefulWidget {
   const new({
     required this.date,
     required this.draft,
-    required this.saving,
+    required this.busy,
     required this.showErrors,
+    required this.onDelete,
   });
 
   final LocalDate date;
   final EntryDraft draft;
-  final bool saving;
+
+  /// saving or deleting: nothing can change
+  final bool busy;
 
   /// after the first Save
   final bool showErrors;
+
+  final VoidCallback onDelete;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
@@ -174,7 +205,7 @@ class _FormState extends ConsumerState<_Form> {
   @override
   Widget build(BuildContext context) {
     final draft = widget.draft;
-    final saving = widget.saving;
+    final busy = widget.busy;
     final editor = ref.read(entryEditorProvider(widget.date).notifier);
 
     return SingleChildScrollView(
@@ -194,7 +225,7 @@ class _FormState extends ConsumerState<_Form> {
               Padding(
                 padding: const EdgeInsets.all(LmSpace.s4),
                 child: IgnorePointer(
-                  ignoring: saving,
+                  ignoring: busy,
                   child: MoodInput(
                     draft: draft,
                     moments: ref.watch(momentsProvider),
@@ -209,7 +240,7 @@ class _FormState extends ConsumerState<_Form> {
               LmSwitchRow(
                 title: 'One mood for the whole day',
                 value: draft.wholeDay,
-                onChanged: saving ? null : (_) => editor.switchMode(),
+                onChanged: busy ? null : (_) => editor.switchMode(),
               ),
             ],
           ),
@@ -219,11 +250,21 @@ class _FormState extends ConsumerState<_Form> {
               const LmTileGroupTitle('Journal'),
               LmJournalField(
                 controller: _text,
-                readOnly: saving,
+                readOnly: busy,
                 onChanged: editor.setJournal,
               ),
             ],
           ),
+          // nothing to delete on a day not written yet
+          if (draft.savedMoods != null)
+            LmTile(
+              child: LmTileRow(
+                leading: const LmIcon(LmIcons.trash, size: 20),
+                title: 'Delete this entry',
+                destructive: true,
+                onTap: busy ? null : widget.onDelete,
+              ),
+            ),
         ],
       ),
     );

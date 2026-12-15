@@ -74,6 +74,12 @@ void main() {
     );
   });
 
+  test('overwrites what is deleted (secure_delete)', () async {
+    final row = await database.customSelect('PRAGMA secure_delete').getSingle();
+
+    expect(row.data.values.single, 1);
+  });
+
   test('refuses a mood without its entry', () async {
     await expectLater(
       insertMood('mood', entryId: 'missing'),

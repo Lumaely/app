@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lumaely/core/time/today_provider.dart';
 import 'package:lumaely/data/entries/entry_providers.dart';
 import 'package:lumaely/features/journal/application/journal_view.dart';
+import 'package:lumaely/features/journal/ui/day_menu.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +68,9 @@ class _Month extends ConsumerWidget {
       entries: entries,
       today: today,
       onDayTap: onDayTap,
+      wrapDay: (date, day) => entries.containsKey(date)
+          ? DayLongPressMenu(date: date, child: day)
+          : day,
     );
   }
 }

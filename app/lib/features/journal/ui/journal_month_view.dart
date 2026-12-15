@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lumaely/core/time/today_provider.dart';
 import 'package:lumaely/data/entries/entry_providers.dart';
 import 'package:lumaely/features/journal/application/journal_view.dart';
+import 'package:lumaely/features/journal/ui/day_menu.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,6 +87,9 @@ class _JournalMonthViewState extends ConsumerState<JournalMonthView> {
               entries: entries,
               today: today,
               onDayTap: widget.onDayTap,
+              wrapDay: (date, day) => entries.containsKey(date)
+                  ? DayLongPressMenu(date: date, child: day)
+                  : day,
               action: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: LmSpace.s2,
@@ -131,6 +135,9 @@ class _RecentDay extends ConsumerWidget {
     // as high as a row while it loads: nothing jumps
     return entry == null
         ? const SizedBox(height: LmTileRow.minHeight)
-        : LmDayRow(entry: entry, onTap: onTap);
+        : DayLongPressMenu(
+            date: date,
+            child: LmDayRow(entry: entry, onTap: onTap),
+          );
   }
 }

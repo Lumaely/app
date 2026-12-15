@@ -5,6 +5,7 @@ import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/core/ui/empty_state.dart';
 import 'package:lumaely/core/ui/load_error.dart';
 import 'package:lumaely/data/entries/entry_providers.dart';
+import 'package:lumaely/features/journal/ui/day_menu.dart';
 import 'package:lumaely/features/journal/ui/day_moods_view.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
@@ -21,6 +22,7 @@ class DayPage extends ConsumerWidget {
     void back() =>
         context.canPop() ? context.pop() : context.go(RouterPaths.journal);
     void write() => context.push(RouterPaths.entryOn(date));
+    final day = ref.watch(dayEntryProvider(date));
 
     return Scaffold(
       body: SafeArea(
@@ -39,9 +41,17 @@ class DayPage extends ConsumerWidget {
                 // FIXME: english for now, the locale comes with translations
                 title: DateFormat('EEEE, MMM d, y').format(date.toDateTime()),
                 onBack: back,
+                // nothing to edit or delete on a day not written
+                action: day.value == null
+                    ? null
+                    : DayMenuButton(
+                        date: date,
+                        // the page would be empty now
+                        onDeleted: () => context.go(RouterPaths.journal),
+                      ),
               ),
               Expanded(
-                child: switch (ref.watch(dayEntryProvider(date))) {
+                child: switch (day) {
                   AsyncValue(hasError: true) => LoadError(
                     message: 'This day could not be read.',
                     onRetry: () => ref.invalidate(dayEntryProvider(date)),
@@ -55,10 +65,7 @@ class DayPage extends ConsumerWidget {
                     actionLabel: 'Write this day’s entry',
                     onAction: write,
                   ),
-                  AsyncData(value: final entry?) => _Day(
-                    entry: entry,
-                    onEdit: () => context.push(RouterPaths.editOn(date)),
-                  ),
+                  AsyncData(value: final entry?) => _Day(entry: entry),
                   _ => const SizedBox.shrink(),
                 },
               ),
@@ -74,10 +81,9 @@ class DayPage extends ConsumerWidget {
 enum _DayTab { activities, patterns, journal }
 
 class _Day extends StatefulWidget {
-  const new({required this.entry, required this.onEdit});
+  const new({required this.entry});
 
   final DayEntry entry;
-  final VoidCallback onEdit;
 
   @override
   State<_Day> createState() => _DayState();
@@ -91,45 +97,31 @@ class _DayState extends State<_Day> {
   Widget build(BuildContext context) {
     final entry = widget.entry;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: LmSpace.s4,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: LmSpace.s4,
-              children: [
-                DayMoodsView(moods: entry.moods),
-                LmSegmentedTabs(
-                  tabs: const [
-                    (_DayTab.activities, 'Activities'),
-                    (_DayTab.patterns, 'Patterns'),
-                    (_DayTab.journal, 'Journal'),
-                  ],
-                  selected: _tab,
-                  onChanged: (tab) => setState(() => _tab = tab),
-                ),
-                switch (_tab) {
-                  // FIXME: activities and patterns come after v0.1
-                  _DayTab.activities ||
-                  _DayTab.patterns => const _Note('wip lol'),
-                  _DayTab.journal when entry.journal.isEmpty => const _Note(
-                    'Nothing written this day.',
-                  ),
-                  _DayTab.journal => _Journal(entry.journal),
-                },
-              ],
-            ),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LmSpace.s4,
+        children: [
+          DayMoodsView(moods: entry.moods),
+          LmSegmentedTabs(
+            tabs: const [
+              (_DayTab.activities, 'Activities'),
+              (_DayTab.patterns, 'Patterns'),
+              (_DayTab.journal, 'Journal'),
+            ],
+            selected: _tab,
+            onChanged: (tab) => setState(() => _tab = tab),
           ),
-        ),
-        LmButton(
-          label: 'Edit',
-          variant: LmButtonVariant.secondary,
-          onPressed: widget.onEdit,
-        ),
-      ],
+          switch (_tab) {
+            // FIXME: activities and patterns come after v0.1
+            _DayTab.activities || _DayTab.patterns => const _Note('wip lol'),
+            _DayTab.journal when entry.journal.isEmpty => const _Note(
+              'Nothing written this day.',
+            ),
+            _DayTab.journal => _Journal(entry.journal),
+          },
+        ],
+      ),
     );
   }
 }

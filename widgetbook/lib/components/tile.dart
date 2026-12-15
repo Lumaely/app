@@ -78,6 +78,7 @@ Widget tileRowPlayground(BuildContext context) {
   final value = knobs.boolean(label: 'Value', initialValue: true);
   final leading = knobs.boolean(label: 'Leading', initialValue: true);
   final tappable = knobs.boolean(label: 'Tappable', initialValue: true);
+  final destructive = knobs.boolean(label: 'Destructive');
 
   return _screen(
     LmTile(
@@ -87,6 +88,7 @@ Widget tileRowPlayground(BuildContext context) {
         value: value ? 'Automatic' : null,
         leading: leading ? const LmTileIcon(LmIcons.appearance) : null,
         onTap: tappable ? () {} : null,
+        destructive: destructive,
       ),
     ),
   );

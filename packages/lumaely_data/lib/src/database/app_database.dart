@@ -56,6 +56,9 @@ class AppDatabase extends _$AppDatabase {
     beforeOpen: (details) async {
       // ignores foreign keys unless asked
       await customStatement('PRAGMA foreign_keys = ON');
+      // zeros over what is deleted or replaced: a deleted day can't be dug
+      // out of the file's free pages
+      await customStatement('PRAGMA secure_delete = ON');
     },
   );
 

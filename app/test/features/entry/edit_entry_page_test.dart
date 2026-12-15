@@ -176,6 +176,98 @@ void main() {
     expect(find.byType(JournalPage), findsOneWidget);
   });
 
+  group('delete', () {
+    const message =
+        'Tuesday, October 27, 2026 will be removed from your diary. '
+        'This can’t be undone.';
+
+    Future<void> tapDelete(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Delete this entry'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Delete this entry');
+    }
+
+    testWidgets('a day not written yet: nothing to delete', (tester) async {
+      await openEdit(tester);
+
+      expect(find.byType(EditEntryPage), findsOneWidget);
+      expect(find.text('Delete this entry'), findsNothing);
+    });
+
+    testWidgets('asks first, Cancel keeps the day', (tester) async {
+      await entries.save(day, moods: moments, journal: 'Long walk');
+      await openEdit(tester);
+
+      await tapDelete(tester);
+      expect(find.text('Delete this entry?'), findsOneWidget);
+      expect(find.text(message), findsOneWidget);
+
+      await tapText(tester, 'Cancel');
+      expect(entries.days, contains(day));
+      expect(find.byType(EditEntryPage), findsOneWidget);
+    });
+
+    testWidgets('Delete entry removes the day, then shows the journal', (
+      tester,
+    ) async {
+      await entries.save(day, moods: moments, journal: 'Long walk');
+      await openEdit(tester);
+
+      await tapDelete(tester);
+      await tapText(tester, 'Delete entry');
+
+      expect(entries.days, isNot(contains(day)));
+      expect(find.byType(EditEntryPage), findsNothing);
+      expect(find.byType(DayPage), findsNothing);
+      expect(find.byType(JournalPage), findsOneWidget);
+      expect(
+        tester.takeAnnouncements().map((it) => it.message),
+        contains('Entry deleted'),
+      );
+    });
+
+    testWidgets('changes not saved: no discard question', (tester) async {
+      await entries.save(day, moods: moments, journal: 'Long walk');
+      await openEdit(tester);
+      await tester.enterText(find.byType(TextField), 'Rain');
+      await tester.pump();
+
+      await tapDelete(tester);
+      await tapText(tester, 'Delete entry');
+
+      expect(find.text('Discard changes?'), findsNothing);
+      expect(entries.days, isNot(contains(day)));
+      expect(find.byType(JournalPage), findsOneWidget);
+    });
+
+    testWidgets('a failed delete keeps the day and the page', (tester) async {
+      await entries.save(day, moods: moments, journal: 'Long walk');
+      await openEdit(tester);
+      entries.deleteError = Exception('disk full');
+
+      await tapDelete(tester);
+      await tapText(tester, 'Delete entry');
+
+      expect(find.text('Your entry could not be deleted'), findsOneWidget);
+      await tapText(tester, 'OK');
+      expect(entries.days, contains(day));
+      expect(find.byType(EditEntryPage), findsOneWidget);
+    });
+
+    testWidgets('guidelines met, dialog open', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await entries.save(day, moods: moments, journal: 'Long walk');
+      await openEdit(tester);
+
+      await tapDelete(tester);
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+    });
+  });
+
   testWidgets('guidelines met', (tester) async {
     final semantics = tester.ensureSemantics();
     await entries.save(day, moods: moments, journal: 'Long walk');

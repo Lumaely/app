@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lumaely/data/entries/entry_providers.dart';
 import 'package:lumaely/features/journal/application/journal_items.dart';
+import 'package:lumaely/features/journal/ui/day_menu.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,7 +198,10 @@ class _DayRow extends ConsumerWidget {
     );
 
     if (entry != null) {
-      return LmDayRow(entry: entry, onTap: onTap);
+      return DayLongPressMenu(
+        date: date,
+        child: LmDayRow(entry: entry, onTap: onTap),
+      );
     }
 
     // as high as a day without journal, so that the list doesn't jump
