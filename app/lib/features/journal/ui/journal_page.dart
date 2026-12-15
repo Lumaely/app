@@ -7,7 +7,6 @@ import 'package:lumaely/core/ui/load_error.dart';
 import 'package:lumaely/data/entries/entry_providers.dart';
 import 'package:lumaely/features/journal/application/journal_items.dart';
 import 'package:lumaely/features/journal/ui/journal_list.dart';
-import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,8 +15,6 @@ class JournalPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void open(LocalDate date) => context.push(RouterPaths.entryOn(date));
-
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -44,13 +41,14 @@ class JournalPage extends ConsumerWidget {
                     title: 'Your journal starts today',
                     message: 'The days you write will be here.',
                     actionLabel: 'Write today’s entry',
-                    onAction: () => open(ref.read(todayProvider)),
+                    onAction: () => context.push(
+                      RouterPaths.entryOn(ref.read(todayProvider)),
+                    ),
                   ),
                 ),
                 AsyncData(:final value) => JournalList(
                   items: journalItemsOf(value),
-                  // FIXME: open the day itself, once its page exists
-                  onDayTap: open,
+                  onDayTap: (date) => context.push(RouterPaths.dayOn(date)),
                 ),
                 _ => const SizedBox.shrink(),
               },
