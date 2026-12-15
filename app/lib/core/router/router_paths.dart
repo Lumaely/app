@@ -17,9 +17,12 @@ abstract final class RouterPaths {
   static const insights = '/insights';
   static const settings = '/settings';
 
+  // a day of the journal, under the journal tab
+  static const date = 'date';
+  static String dayOn(LocalDate date) => '$journal/$date';
+
   // entry input flow
-  static const entryDate = 'date';
-  static const entry = '/entry/:$entryDate';
+  static const entry = '/entry/:$date';
   static String entryOn(LocalDate date) => '/entry/$date';
 
   // debug

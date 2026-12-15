@@ -8,6 +8,7 @@ import 'package:lumaely/core/time/clock_provider.dart';
 import 'package:lumaely/data/vault/vault.dart';
 import 'package:lumaely/debug/vault_debug_page.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
+import 'package:lumaely/features/journal/ui/day_page.dart';
 import 'package:lumaely/features/journal/ui/journal_page.dart';
 import 'package:lumaely/features/launch/ui/splash_page.dart';
 import 'package:lumaely/features/launch/ui/vault_error_page.dart';
@@ -17,6 +18,7 @@ import 'package:lumaely/features/onboarding/ui/start_page.dart';
 import 'package:lumaely/features/onboarding/ui/welcome_page.dart';
 import 'package:lumaely/features/today/ui/today_page.dart';
 import 'package:lumaely_core/lumaely_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_router.g.dart';
@@ -34,9 +36,19 @@ GoRouter appRouter(Ref ref) {
     ..listen(vaultProvider, (_, next) => vault.value = next)
     ..onDispose(vault.dispose);
 
-  LocalDate today() => LocalDate.today(ref.read(clockProvider));
+  // it exists, and it isn't to come
+  bool canOpenDate(GoRouterState state) {
+    final date = _dateOf(state);
+
+    return date != null &&
+        !date.isAfter(LocalDate.today(ref.read(clockProvider)));
+  }
+
+  // above the tabs
+  final rootNavigator = GlobalKey<NavigatorState>();
 
   final router = GoRouter(
+    navigatorKey: rootNavigator,
     initialLocation: RouterPaths.splash,
     refreshListenable: vault,
     redirect: (context, state) =>
@@ -90,6 +102,15 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: RouterPaths.journal,
                 builder: (_, _) => const JournalPage(),
+                routes: [
+                  GoRoute(
+                    path: ':${RouterPaths.date}',
+                    parentNavigatorKey: rootNavigator,
+                    redirect: (_, state) =>
+                        canOpenDate(state) ? null : RouterPaths.journal,
+                    builder: (_, state) => DayPage(date: _dateOf(state)!),
+                  ),
+                ],
               ),
             ],
           ),
@@ -115,13 +136,8 @@ GoRouter appRouter(Ref ref) {
       // above the tabs; no such day, or a day to come: back to today
       GoRoute(
         path: RouterPaths.entry,
-        redirect: (_, state) {
-          final date = _entryDate(state);
-          return date == null || date.isAfter(today())
-              ? RouterPaths.today
-              : null;
-        },
-        builder: (_, state) => EntryPage(date: _entryDate(state)!),
+        redirect: (_, state) => canOpenDate(state) ? null : RouterPaths.today,
+        builder: (_, state) => EntryPage(date: _dateOf(state)!),
       ),
 
       if (kDebugMode)
@@ -137,5 +153,5 @@ GoRouter appRouter(Ref ref) {
   return router;
 }
 
-LocalDate? _entryDate(GoRouterState state) =>
-    LocalDate.tryParse(state.pathParameters[RouterPaths.entryDate]!);
+LocalDate? _dateOf(GoRouterState state) =>
+    LocalDate.tryParse(state.pathParameters[RouterPaths.date]!);
