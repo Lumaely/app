@@ -21,6 +21,10 @@ abstract final class RouterPaths {
   static const date = 'date';
   static String dayOn(LocalDate date) => '$journal/$date';
 
+  // change a written day, above its page
+  static const edit = 'edit';
+  static String editOn(LocalDate date) => '$journal/$date/$edit';
+
   // entry input flow
   static const entry = '/entry/:$date';
   static String entryOn(LocalDate date) => '/entry/$date';
