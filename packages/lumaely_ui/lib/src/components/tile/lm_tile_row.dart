@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 /// one line of a tile: [leading], [title], [subtitle], [excerpt], [value],
 /// chevron
 /// - [onTap] null -> plain row, no chevron, no ripple
+/// - [destructive] -> title and icon in red, no chevron (e.g. "Delete this
+///   entry")
 /// - read as one item by screen readers (one button when tappable)
 /// - at least 48 high, texts wrap instead of being cut
 /// - the value goes under the title when both don't fit on one line
@@ -21,6 +23,7 @@ class LmTileRow extends StatefulWidget {
     this.leading,
     this.semanticLabel,
     this.onTap,
+    this.destructive = false,
     super.key,
   });
 
@@ -43,6 +46,9 @@ class LmTileRow extends StatefulWidget {
   final String? semanticLabel;
 
   final VoidCallback? onTap;
+
+  /// deletes something: doesn't open a page, so no chevron
+  final bool destructive;
 
   static const minHeight = 48.0;
 
@@ -74,6 +80,10 @@ class _LmTileRowState extends State<LmTileRow> {
     final value = widget.value;
     final semanticLabel = widget.semanticLabel;
     final onTap = widget.onTap;
+    final leading = widget.leading;
+    final titleColor = widget.destructive
+        ? colors.errorText
+        : colors.textPrimary;
 
     final smallStyle = LmTypography.bodySmall.copyWith(
       color: colors.textSecondary,
@@ -89,7 +99,11 @@ class _LmTileRowState extends State<LmTileRow> {
         child: Row(
           spacing: LmSpace.s3,
           children: [
-            ?widget.leading,
+            if (leading != null)
+              IconTheme.merge(
+                data: IconThemeData(color: titleColor),
+                child: leading,
+              ),
             Expanded(
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -105,7 +119,7 @@ class _LmTileRowState extends State<LmTileRow> {
                       Text(
                         widget.title,
                         style: LmTypography.bodyLarge.copyWith(
-                          color: colors.textPrimary,
+                          color: titleColor,
                         ),
                       ),
                       if (subtitle != null) Text(subtitle, style: smallStyle),
@@ -128,7 +142,7 @@ class _LmTileRowState extends State<LmTileRow> {
                 ],
               ),
             ),
-            if (onTap != null)
+            if (onTap != null && !widget.destructive)
               LmIcon(
                 LmIcons.chevronRight,
                 size: 16,
