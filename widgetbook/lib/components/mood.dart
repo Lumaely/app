@@ -78,3 +78,19 @@ Widget moodOrbPlayground(BuildContext context) {
     ),
   );
 }
+
+@widgetbook.UseCase(name: 'Playground', type: LmMoodScale, path: '[Components]')
+Widget moodScalePlayground(BuildContext context) {
+  return Scaffold(
+    body: Center(
+      child: LmMoodScale(
+        average: context.knobs.double.slider(
+          label: 'Average',
+          initialValue: 4,
+          min: 1,
+          max: 5,
+        ),
+      ),
+    ),
+  );
+}

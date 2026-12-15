@@ -191,8 +191,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
               // never null here: "Next" button saved em
               moods: value.savedMoods!,
               onToday: () => context.go(RouterPaths.today),
-              // FIXME: open the day itself, once the page exists
-              onJournal: () => context.go(RouterPaths.journal),
+              onJournal: () => context.go(RouterPaths.dayOn(widget.date)),
             ),
           },
           AsyncValue(hasError: true) => LoadError(

@@ -172,3 +172,31 @@ Widget moodChartPlayground(BuildContext context) {
     ),
   );
 }
+
+@widgetbook.UseCase(name: 'Playground', type: LmDayCurve, path: '[Components]')
+Widget dayCurvePlayground(BuildContext context) {
+  final gap = context.knobs.boolean(label: 'Empty moment');
+
+  return Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(LmSpace.s5),
+        child: LmTile(
+          child: Padding(
+            padding: const EdgeInsets.all(LmSpace.s4),
+            child: LmDayCurve(
+              moments: Moment.values,
+              scores: {
+                Moment.morning: MoodScore.okay,
+                Moment.noon: MoodScore.good,
+                if (!gap) Moment.afternoon: MoodScore.good,
+                Moment.evening: MoodScore.great,
+                Moment.night: MoodScore.low,
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

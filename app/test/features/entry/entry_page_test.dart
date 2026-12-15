@@ -7,6 +7,7 @@ import 'package:lumaely/core/router/app_router.dart';
 import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/data/vault/vault_state.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
+import 'package:lumaely/features/journal/ui/day_page.dart';
 import 'package:lumaely/features/journal/ui/journal_page.dart';
 import 'package:lumaely/features/today/ui/today_page.dart';
 import 'package:lumaely_core/lumaely_core.dart';
@@ -294,12 +295,15 @@ void main() {
     expect(onToday(), findsOneWidget);
   });
 
-  testWidgets('View in journal', (tester) async {
+  testWidgets('View in journal: the day, then the journal', (tester) async {
     await goToSaved(tester);
 
     await tapText(tester, 'View in journal');
 
     expect(find.byType(EntryPage), findsNothing);
+    expect(tester.widget<DayPage>(find.byType(DayPage)).date, today);
+
+    await goBack(tester);
     expect(find.byType(JournalPage), findsOneWidget);
   });
 

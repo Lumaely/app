@@ -5,6 +5,8 @@ import 'package:lumaely/core/router/app_router.dart';
 import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/data/vault/vault_state.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
+import 'package:lumaely/features/journal/ui/day_page.dart';
+import 'package:lumaely/features/journal/ui/journal_page.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_data/lumaely_data.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
@@ -157,17 +159,22 @@ void main() {
     },
   );
 
-  testWidgets('a day opens its entry', (tester) async {
+  testWidgets('a day opens, and back returns to the list', (tester) async {
     await writeDays([0, 2]);
     await launch(tester);
 
     await tester.tap(find.text('Tuesday, Oct 27'));
     await tester.pumpAndSettle();
-
     expect(
-      tester.widget<EntryPage>(find.byType(EntryPage)).date,
+      tester.widget<DayPage>(find.byType(DayPage)).date,
       today.addDays(-2),
     );
+    expect(find.byType(LmTabBar), findsNothing);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayPage), findsNothing);
+    expect(find.byType(JournalPage), findsOneWidget);
   });
 
   testWidgets('follows the diary', (tester) async {
