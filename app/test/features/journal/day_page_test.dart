@@ -99,18 +99,74 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Edit opens its page, and shows what changed', (tester) async {
-    await entries.save(day, moods: good);
-    await openDay(tester);
+  group('the "More" menu', () {
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+    }
 
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<EditEntryPage>(find.byType(EditEntryPage)).date, day);
+    testWidgets('Edit opens its page, back shows what changed', (tester) async {
+      await entries.save(day, moods: good);
+      await openDay(tester);
+      await openMenu(tester);
 
-    await entries.save(day, moods: good, journal: 'Long walk');
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-    expect(find.text('Long walk'), findsOneWidget);
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditEntryPage>(find.byType(EditEntryPage)).date,
+        day,
+      );
+
+      await entries.save(day, moods: good, journal: 'Long walk');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Long walk'), findsOneWidget);
+    });
+
+    testWidgets('no Edit button under the day, only the menu', (tester) async {
+      await entries.save(day, moods: good);
+      await openDay(tester);
+
+      expect(find.text('Edit'), findsNothing);
+    });
+
+    testWidgets('Delete asks, removes the day, then shows the journal', (
+      tester,
+    ) async {
+      await entries.save(day, moods: good);
+      await openDay(tester);
+      await openMenu(tester);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this entry?'), findsOneWidget);
+      await tester.tap(find.text('Delete entry'));
+      await tester.pumpAndSettle();
+
+      expect(entries.days, isNot(contains(day)));
+      expect(find.byType(DayPage), findsNothing);
+      expect(find.byType(JournalPage), findsOneWidget);
+    });
+
+    testWidgets('Cancel keeps the day and its page', (tester) async {
+      await entries.save(day, moods: good);
+      await openDay(tester);
+      await openMenu(tester);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(entries.days, contains(day));
+      expect(find.byType(DayPage), findsOneWidget);
+    });
+
+    testWidgets('no entry: no menu', (tester) async {
+      await openDay(tester);
+
+      expect(find.byTooltip('More'), findsNothing);
+    });
   });
 
   testWidgets('no entry: invites to write it', (tester) async {
