@@ -19,6 +19,7 @@ export 'src/components/mood/lm_mood_curve.dart';
 export 'src/components/mood/lm_mood_dot.dart';
 export 'src/components/mood/lm_mood_labels.dart';
 export 'src/components/mood/lm_mood_orb.dart';
+export 'src/components/mood/lm_mood_scale.dart';
 export 'src/components/mood/lm_mood_slider.dart';
 export 'src/components/password/lm_password_strength.dart';
 export 'src/components/pill/lm_pill.dart';
