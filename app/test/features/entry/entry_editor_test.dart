@@ -138,4 +138,27 @@ void main() {
     await expectLater(editor.saveMoods(), throwsStateError);
     expect(await saved(), isNull);
   });
+
+  test('save: moods and journal at once', () async {
+    final editor = await openEditor();
+
+    editor
+      ..setMomentScore(Moment.morning, MoodScore.good)
+      ..setJournal('  Long walk  ');
+    await editor.save();
+
+    final entry = (await saved())!;
+    expect(entry.moods, MomentMoods(const {Moment.morning: MoodScore.good}));
+    expect(entry.journal, 'Long walk');
+    expect(editor.state.requireValue.hasChanges, isFalse);
+  });
+
+  test('save: nothing without a mood', () async {
+    final editor = await openEditor();
+
+    editor.setJournal('Long walk');
+
+    await expectLater(editor.save(), throwsStateError);
+    expect(await saved(), isNull);
+  });
 }

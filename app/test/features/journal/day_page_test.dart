@@ -4,6 +4,7 @@ import 'package:lumaely/app.dart';
 import 'package:lumaely/core/router/app_router.dart';
 import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/data/vault/vault_state.dart';
+import 'package:lumaely/features/entry/ui/edit_entry_page.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
 import 'package:lumaely/features/journal/ui/day_page.dart';
 import 'package:lumaely/features/journal/ui/journal_page.dart';
@@ -98,13 +99,13 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Edit opens the entry, and shows what changed', (tester) async {
+  testWidgets('Edit opens its page, and shows what changed', (tester) async {
     await entries.save(day, moods: good);
     await openDay(tester);
 
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
-    expect(tester.widget<EntryPage>(find.byType(EntryPage)).date, day);
+    expect(tester.widget<EditEntryPage>(find.byType(EditEntryPage)).date, day);
 
     await entries.save(day, moods: good, journal: 'Long walk');
     await tester.tap(find.byTooltip('Back'));

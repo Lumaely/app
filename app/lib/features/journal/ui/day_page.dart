@@ -57,7 +57,7 @@ class DayPage extends ConsumerWidget {
                   ),
                   AsyncData(value: final entry?) => _Day(
                     entry: entry,
-                    onEdit: write,
+                    onEdit: () => context.push(RouterPaths.editOn(date)),
                   ),
                   _ => const SizedBox.shrink(),
                 },

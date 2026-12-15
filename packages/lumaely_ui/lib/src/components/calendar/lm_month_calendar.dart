@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// - pure presentation: entries in, taps out (no database, no state)
 /// - [onDayTap] gets past days and today, with or without entry; future
 ///   days can't be tapped
-/// - changing month is the screen's job
+/// - changing month is the screen's job ([action] can hold its buttons)
 /// - the legend button (LmCalendarLegendButton) goes in the screen's top
 ///   bar, once, not in every month of the scrolling calendar
 class LmMonthCalendar extends StatelessWidget {
@@ -21,6 +21,7 @@ class LmMonthCalendar extends StatelessWidget {
     required this.entries,
     required this.today,
     this.onDayTap,
+    this.action,
     super.key,
   });
 
@@ -36,6 +37,9 @@ class LmMonthCalendar extends StatelessWidget {
   final LocalDate today;
 
   final ValueChanged<LocalDate>? onDayTap;
+
+  /// after the title, e.g. buttons to change month
+  final Widget? action;
 
   static const double titleGap = LmSpace.s4;
 
@@ -71,15 +75,22 @@ class LmMonthCalendar extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: titleGap - LmSpace.s2),
-          child: Semantics(
-            header: true,
-            child: Text(
-              // FIXME: english for now, the locale comes with translations
-              DateFormat('MMMM y').format(first),
-              style: LmTypography.titleLarge.copyWith(
-                color: colors.textPrimary,
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    // FIXME: english for now, locale comes with translations
+                    DateFormat('MMMM y').format(first),
+                    style: LmTypography.titleLarge.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              ?action,
+            ],
           ),
         ),
         const LmWeekdayLetters(),

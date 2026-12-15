@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoMenuItem;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumaely/app.dart';
@@ -5,7 +6,9 @@ import 'package:lumaely/core/router/app_router.dart';
 import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/data/vault/vault_state.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
+import 'package:lumaely/features/journal/application/journal_view.dart';
 import 'package:lumaely/features/journal/ui/day_page.dart';
+import 'package:lumaely/features/journal/ui/journal_month_view.dart';
 import 'package:lumaely/features/journal/ui/journal_page.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_data/lumaely_data.dart';
@@ -14,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_entry_repository.dart';
 import '../../helpers/fake_vault.dart';
+import '../../helpers/memory_device_settings.dart';
 import '../../helpers/test_diary.dart';
 
 void main() {
@@ -26,12 +30,20 @@ void main() {
   setUpAll(() async => diary = await createTestDiary());
   setUp(() => entries = FakeEntryRepository());
 
+  late MemoryDeviceSettings settings;
+  setUp(
+    () =>
+        settings = MemoryDeviceSettings()
+          ..values[JournalViewChoice.key] = JournalView.list.name,
+  );
+
   Future<void> launch(WidgetTester tester) async {
     await launchApp(
       tester,
       () async => VaultOpen(diary),
       entries: entries,
       clock: DateTime(2026, 10, 29, 12).toUtc,
+      settings: settings,
     );
     await tester.pumpAndSettle();
     ProviderScope.containerOf(tester.element(find.byType(App)))
@@ -252,5 +264,233 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     }
     semantics.dispose();
+  });
+
+  group('views', () {
+    Finder dayCell(LocalDate date) => find.byWidgetPredicate(
+      (widget) => widget is LmCalendarDay && widget.date == date,
+    );
+
+    Future<void> launchOn(WidgetTester tester, JournalView? view) async {
+      // a phone: the whole month on screen
+      tester.view
+        ..physicalSize = const Size(402, 874)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      settings.values.remove(JournalViewChoice.key);
+      if (view != null) {
+        settings.values[JournalViewChoice.key] = view.name;
+      }
+      await launch(tester);
+    }
+
+    Future<void> choose(WidgetTester tester, String view) async {
+      await tester.tap(find.byTooltip('View'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(view));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('month by default, this month', (tester) async {
+      await launchOn(tester, null);
+
+      expect(find.byType(LmMonthCalendar), findsOneWidget);
+      expect(find.text('October 2026'), findsOneWidget);
+      expect(find.byTooltip('Calendar legend'), findsOneWidget);
+    });
+
+    testWidgets('the menu: a check on the view shown', (tester) async {
+      await launchOn(tester, null);
+
+      await tester.tap(find.byTooltip('View'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Month'), findsOneWidget);
+      expect(find.text('Scrolling calendar'), findsOneWidget);
+      expect(find.text('List'), findsOneWidget);
+      final check = find.byWidgetPredicate(
+        (widget) => widget is LmIcon && widget.icon == LmIcons.check,
+      );
+      expect(
+        find.ancestor(
+          of: check,
+          matching: find.widgetWithText(CupertinoMenuItem, 'Month'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the menu: the view shown is selected for screen readers', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await launchOn(tester, null);
+      await tester.tap(find.byTooltip('View'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.semantics.byLabel('Month'),
+        isSemantics(isSelected: true, hasTapAction: true),
+      );
+      expect(
+        find.semantics.byLabel('List'),
+        isSemantics(isSelected: false, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('a view chosen is kept on the device', (tester) async {
+      await launchOn(tester, null);
+
+      await choose(tester, 'List');
+
+      expect(find.byType(LmMonthCalendar), findsNothing);
+      expect(find.byTooltip('Calendar legend'), findsNothing);
+      expect(settings.values[JournalViewChoice.key], JournalView.list.name);
+    });
+
+    testWidgets('month: the months before with the arrows, or a swipe', (
+      tester,
+    ) async {
+      await launchOn(tester, JournalView.month);
+      final next = find.byWidgetPredicate(
+        (widget) => widget is LmIconButton && widget.label == 'Next month',
+      );
+      expect(tester.widget<LmIconButton>(next).onPressed, isNull);
+
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(find.text('September 2026'), findsOneWidget);
+
+      await tester.fling(
+        find.byType(LmMonthCalendar),
+        const Offset(-300, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('October 2026'), findsOneWidget);
+
+      await tester.fling(
+        find.byType(LmMonthCalendar),
+        const Offset(300, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('September 2026'), findsOneWidget);
+    });
+
+    testWidgets('month: the month before is ready on the first frame', (
+      tester,
+    ) async {
+      await writeDays([40, 70]);
+      await launchOn(tester, JournalView.month);
+
+      for (final date in [today.addDays(-40), today.addDays(-70)]) {
+        await tester.tap(find.byTooltip('Previous month'));
+        // one frame, no time to read the diary
+        await tester.pump();
+
+        final calendar = tester.widget<LmMonthCalendar>(
+          find.byType(LmMonthCalendar),
+        );
+        expect(calendar.month, date.month);
+        expect(calendar.entries.keys, contains(date));
+      }
+    });
+
+    testWidgets('month: the last days written under it', (tester) async {
+      await writeDays([0, 2, 5, 40]);
+      await launchOn(tester, JournalView.month);
+
+      expect(find.text('Recent entries'), findsOneWidget);
+      expect(
+        find.byType(LmDayRow),
+        findsNWidgets(JournalMonthView.recentCount),
+      );
+      expect(find.text('Thursday, Oct 29'), findsOneWidget);
+      expect(find.text('Saturday, Sep 19'), findsNothing);
+    });
+
+    testWidgets('a written day opens its page, an empty one too', (
+      tester,
+    ) async {
+      await writeDays([2]);
+      await launchOn(tester, JournalView.month);
+
+      for (final date in [today.addDays(-2), today.addDays(-3)]) {
+        await tester.tap(dayCell(date));
+        await tester.pumpAndSettle();
+        expect(tester.widget<DayPage>(find.byType(DayPage)).date, date);
+
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('a day to come can’t be opened', (tester) async {
+      await launchOn(tester, JournalView.month);
+
+      await tester.tap(dayCell(today.addDays(1)));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DayPage), findsNothing);
+    });
+
+    testWidgets('scrolling calendar: newest month first, back a year', (
+      tester,
+    ) async {
+      await launchOn(tester, JournalView.scrollingCalendar);
+
+      final months = tester.widgetList<LmMonthCalendar>(
+        find.byType(LmMonthCalendar),
+      );
+      expect((months.first.year, months.first.month), (2026, 10));
+
+      await tester.scrollUntilVisible(
+        find.text('November 2025'),
+        500,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('November 2025'), findsOneWidget);
+      expect(find.text('October 2025'), findsNothing);
+    });
+
+    testWidgets('scrolling calendar: back to the first month written', (
+      tester,
+    ) async {
+      await writeDays([800]);
+      await launchOn(tester, JournalView.scrollingCalendar);
+
+      await tester.scrollUntilVisible(
+        find.text('August 2024'),
+        500,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('August 2024'), findsOneWidget);
+    });
+
+    testWidgets('the menu open: guidelines met', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await launchOn(tester, null);
+      await tester.tap(find.byTooltip('View'));
+      await tester.pumpAndSettle();
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+    });
+
+    for (final view in [JournalView.month, JournalView.scrollingCalendar]) {
+      testWidgets('${view.name}: guidelines met', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await writeDays([0, 2]);
+        await launchOn(tester, view);
+
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        semantics.dispose();
+      });
+    }
   });
 }

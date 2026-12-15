@@ -7,6 +7,7 @@ import 'package:lumaely/core/router/vault_redirect.dart';
 import 'package:lumaely/core/time/clock_provider.dart';
 import 'package:lumaely/data/vault/vault.dart';
 import 'package:lumaely/debug/vault_debug_page.dart';
+import 'package:lumaely/features/entry/ui/edit_entry_page.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
 import 'package:lumaely/features/journal/ui/day_page.dart';
 import 'package:lumaely/features/journal/ui/journal_page.dart';
@@ -109,6 +110,14 @@ GoRouter appRouter(Ref ref) {
                     redirect: (_, state) =>
                         canOpenDate(state) ? null : RouterPaths.journal,
                     builder: (_, state) => DayPage(date: _dateOf(state)!),
+                    routes: [
+                      GoRoute(
+                        path: RouterPaths.edit,
+                        parentNavigatorKey: rootNavigator,
+                        builder: (_, state) =>
+                            EditEntryPage(date: _dateOf(state)!),
+                      ),
+                    ],
                   ),
                 ],
               ),

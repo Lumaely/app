@@ -1,8 +1,8 @@
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_ui/src/components/button/lm_button.dart';
+import 'package:lumaely_ui/src/components/icon_button/lm_icon_button.dart';
 import 'package:lumaely_ui/src/components/mood/lm_mood_dot.dart';
 import 'package:lumaely_ui/src/components/sheet/lm_sheet.dart';
-import 'package:lumaely_ui/src/icons/lm_icon.dart';
 import 'package:lumaely_ui/src/icons/lm_icons.dart';
 import 'package:lumaely_ui/src/theme/lm_theme.dart';
 import 'package:lumaely_ui/src/tokens/lm_layout.dart';
@@ -17,11 +17,10 @@ class LmCalendarLegendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Calendar legend',
-      color: context.colors.textPrimary,
+    return LmIconButton(
+      icon: LmIcons.help,
+      label: 'Calendar legend',
       onPressed: () => showLmCalendarLegend(context),
-      icon: const LmIcon(LmIcons.help, size: 22),
     );
   }
 }

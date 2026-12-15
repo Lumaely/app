@@ -40,10 +40,11 @@ Lumaely's design system: tokens, theme and widgets, in Flutter.
   handle) comes from the theme.
 
 - Calendar: `LmMonthCalendar` (one month, weeks from monday, entries in,
-  `onDayTap` out; future days can't be tapped) built from `LmCalendarDay`
+  `onDayTap` out; future days can't be tapped; `action` after the title,
+  e.g. buttons to change month) built from `LmCalendarDay`
   (mood dot, date under it, journal mark, ring on today) and
   `LmCalendarLegend` (in a sheet, opened by `LmCalendarLegendButton`, the
-  "?" that the journal screen puts once in its top bar). `LmWeekStrip` is
+  round "?" that the journal screen puts once in its top bar). `LmWeekStrip` is
   one week of it for Today (letters above, no journal mark);
   `LmWeekdayLetters` is the "M T W T F S S" row they share.
 
@@ -55,6 +56,9 @@ Lumaely's design system: tokens, theme and widgets, in Flutter.
 - Badge: `LmIconBadge` (big round icon above a short page: done, empty).
 
 - Tabs: `LmSegmentedTabs` (a few views of the same thing, one at a time).
+
+- Switch: `LmSwitchRow` (a setting on or off: its name, then the platform's
+  switch; the whole row toggles it).
 
 - Pill: `LmPill` (short text in a rounded box, e.g. the streak).
 

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// - closes with the handle, a tap on the scrim, Escape or the back gesture
 /// - grows with its content (text scale, keyboard), never above the status
 ///   bar
+/// - covers the whole app, tab bar included
 Future<T?> showLmSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -17,6 +18,8 @@ Future<T?> showLmSheet<T>(
     builder: builder,
     isScrollControlled: true,
     useSafeArea: true,
+    // above the tab bar too
+    useRootNavigator: true,
   );
 }
 
