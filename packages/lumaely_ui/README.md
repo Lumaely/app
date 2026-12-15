@@ -24,7 +24,8 @@ Lumaely's design system: tokens, theme and widgets, in Flutter.
 - Tiles: `LmTile` (rounded `surface` card, any child), `LmTileGroup`
   (optional title, rows in one tile with dividers) and `LmTileRow` (leading,
   title, subtitle, value, chevron when tappable; one button for screen
-  readers, value under the title when both don't fit on one line).
+  readers, value under the title when both don't fit on one line;
+  `destructive`: red title and icon, no chevron, e.g. "Delete this entry").
   `LmTileIcon` is the small icon box of the settings rows. `LmTileSlice` is
   one row of a tile too long to be built at once (the journal).
 
@@ -41,7 +42,8 @@ Lumaely's design system: tokens, theme and widgets, in Flutter.
 
 - Calendar: `LmMonthCalendar` (one month, weeks from monday, entries in,
   `onDayTap` out; future days can't be tapped; `action` after the title,
-  e.g. buttons to change month) built from `LmCalendarDay`
+  e.g. buttons to change month; `wrapDay` around each day, e.g. a long press
+  menu) built from `LmCalendarDay`
   (mood dot, date under it, journal mark, ring on today) and
   `LmCalendarLegend` (in a sheet, opened by `LmCalendarLegendButton`, the
   round "?" that the journal screen puts once in its top bar). `LmWeekStrip` is
