@@ -199,6 +199,25 @@ void main() {
     }
   });
 
+  testWidgets('the action goes after the title, on its line', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        LmMonthCalendar(
+          year: 2026,
+          month: 10,
+          today: _today,
+          entries: const {},
+          action: const SizedBox(key: Key('action'), width: 40, height: 40),
+        ),
+      ),
+    );
+
+    final title = tester.getRect(find.text('October 2026'));
+    final action = tester.getRect(find.byKey(const Key('action')));
+    expect(action.left, greaterThanOrEqualTo(title.right));
+    expect(action.center.dy, moreOrLessEquals(title.center.dy, epsilon: 1));
+  });
+
   testWidgets('has no legend button of its own', (tester) async {
     await tester.pumpWidget(_app(_october()));
 
