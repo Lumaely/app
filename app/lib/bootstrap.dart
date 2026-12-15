@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lumaely/app.dart';
+import 'package:lumaely/data/settings/device_settings.dart';
 import 'package:lumaely/data/vault/vault_providers.dart';
 import 'package:lumaely_crypto/lumaely_crypto.dart';
 import 'package:lumaely_data/lumaely_data.dart';
@@ -19,12 +20,14 @@ Future<void> bootstrap() async {
   final crypto = await LmCryptoEngine.init();
   final supportFolder = await getApplicationSupportDirectory();
   final diaryFiles = DiaryFiles(Directory(p.join(supportFolder.path, 'diary')));
+  final settings = await SharedPreferencesDeviceSettings.load();
 
   runApp(
     ProviderScope(
       overrides: [
         cryptoEngineProvider.overrideWithValue(crypto),
         diaryFilesProvider.overrideWithValue(diaryFiles),
+        deviceSettingsProvider.overrideWithValue(settings),
       ],
       child: const App(),
     ),
