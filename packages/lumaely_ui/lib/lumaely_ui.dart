@@ -28,6 +28,7 @@ export 'src/components/progress/lm_progress_steps.dart';
 export 'src/components/recovery/lm_recovery_key_words.dart';
 export 'src/components/segmented/lm_segmented_tabs.dart';
 export 'src/components/sheet/lm_sheet.dart';
+export 'src/components/switch/lm_switch_row.dart';
 export 'src/components/tab_bar/lm_tab_bar.dart';
 export 'src/components/text/lm_field_error.dart';
 export 'src/components/text/lm_line_mark.dart';
