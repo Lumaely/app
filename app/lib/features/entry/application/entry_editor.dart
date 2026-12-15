@@ -78,6 +78,25 @@ class EntryEditor extends _$EntryEditor {
     }
   }
 
+  /// moods and journal at once (edit page)
+  Future<void> save() async {
+    final draft = state.requireValue;
+    final moods = draft.moods;
+    final text = draft.journalText;
+
+    if (moods == null) {
+      throw StateError('Nothing to save: no mood yet');
+    }
+
+    await ref
+        .read(entryRepositoryProvider)
+        .save(date, moods: moods, journal: text);
+
+    if (ref.mounted) {
+      _update((draft) => draft.copyWith(savedMoods: moods, savedJournal: text));
+    }
+  }
+
   void _update(EntryDraft Function(EntryDraft draft) change) {
     state = AsyncData(change(state.requireValue));
   }
