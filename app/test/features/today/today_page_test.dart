@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumaely/data/vault/vault_state.dart';
 import 'package:lumaely/features/entry/ui/entry_page.dart';
+import 'package:lumaely/features/journal/ui/day_page.dart';
 import 'package:lumaely/features/today/ui/today_card.dart';
+import 'package:lumaely/features/today/ui/today_page.dart';
 import 'package:lumaely_core/lumaely_core.dart';
 import 'package:lumaely_data/lumaely_data.dart';
 import 'package:lumaely_ui/lumaely_ui.dart';
@@ -134,7 +136,7 @@ void main() {
     expect(find.text('Your week fills in as you write.'), findsOneWidget);
   });
 
-  testWidgets('a day of the week opens its entry', (tester) async {
+  testWidgets('a day of the week not written opens its entry', (tester) async {
     await launch(tester);
 
     await tester.tap(find.text('27'));
@@ -144,6 +146,24 @@ void main() {
       tester.widget<EntryPage>(find.byType(EntryPage)).date,
       LocalDate(2026, 10, 27),
     );
+  });
+
+  testWidgets('a written day of the week opens, and back returns here', (
+    tester,
+  ) async {
+    await writeDays([2]);
+    await launch(tester);
+
+    await tester.tap(find.text('27'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DayPage>(find.byType(DayPage)).date,
+      LocalDate(2026, 10, 27),
+    );
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPage), findsOneWidget);
   });
 
   testWidgets('a day to come can’t be opened', (tester) async {
