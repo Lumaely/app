@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// - pure presentation: entries in, taps out (no database, no state)
 /// - [onDayTap] gets past days and today, with or without entry; future
 ///   days can't be tapped
+/// - [wrapDay] puts something around a day, e.g. a long press menu
 /// - changing month is the screen's job ([action] can hold its buttons)
 /// - the legend button (LmCalendarLegendButton) goes in the screen's top
 ///   bar, once, not in every month of the scrolling calendar
@@ -22,6 +23,7 @@ class LmMonthCalendar extends StatelessWidget {
     required this.today,
     this.onDayTap,
     this.action,
+    this.wrapDay,
     super.key,
   });
 
@@ -41,6 +43,9 @@ class LmMonthCalendar extends StatelessWidget {
   /// after the title, e.g. buttons to change month
   final Widget? action;
 
+  /// gets each day of the month and its cell, gives what to show
+  final Widget Function(LocalDate date, Widget day)? wrapDay;
+
   static const double titleGap = LmSpace.s4;
 
   @override
@@ -55,18 +60,19 @@ class LmMonthCalendar extends StatelessWidget {
     final onDayTap = this.onDayTap;
 
     Widget cell(int index) {
-      final day = index - blanks + 1;
-      if (day < 1 || day > daysInMonth) {
+      final number = index - blanks + 1;
+      if (number < 1 || number > daysInMonth) {
         return const SizedBox.shrink();
       }
-      final date = LocalDate(year, month, day);
+      final date = LocalDate(year, month, number);
       final tappable = onDayTap != null && !date.isAfter(today);
-      return LmCalendarDay(
+      final day = LmCalendarDay(
         date: date,
         entry: entries[date],
         isToday: date == today,
         onTap: tappable ? () => onDayTap(date) : null,
       );
+      return wrapDay?.call(date, day) ?? day;
     }
 
     return Column(
