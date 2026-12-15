@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:lumaely_core/lumaely_core.dart';
 
 /// entries in memory (a real database doesn't run inside testWidgets), live
-/// - [readError] / [saveError]: what reading / saving throws, if anything
+/// - [readError] / [saveError] / [deleteError]: what reading / saving /
+///   deleting throws, if anything
 /// - [saved]: completes the saves, to see what happens meanwhile
 class FakeEntryRepository implements EntryRepository {
   final Map<LocalDate, DayEntry> days = {};
   Exception? readError;
   Exception? saveError;
+  Exception? deleteError;
   Future<void>? saved;
   int saves = 0;
 
@@ -74,6 +76,10 @@ class FakeEntryRepository implements EntryRepository {
 
   @override
   Future<void> delete(LocalDate date) async {
+    if (deleteError case final error?) {
+      throw error;
+    }
+
     days.remove(date);
     _changes.add(null);
   }
