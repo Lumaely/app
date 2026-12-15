@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lumaely/core/router/router_paths.dart';
 import 'package:lumaely/core/ui/load_error.dart';
 import 'package:lumaely/features/entry/application/entry_editor.dart';
+import 'package:lumaely/features/entry/ui/entry_dialogs.dart';
 import 'package:lumaely/features/entry/ui/entry_saved_step.dart';
 import 'package:lumaely/features/entry/ui/journal_step.dart';
 import 'package:lumaely/features/entry/ui/mood_step.dart';
@@ -56,7 +57,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     final draft = ref.read(_provider).requireValue;
 
     if (!draft.hasJournalChanges ||
-        await _confirmDiscard('What you wrote here won’t be saved.')) {
+        await confirmDiscard(context, 'What you wrote here won’t be saved.')) {
       _showSaved();
     }
   }
@@ -77,16 +78,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
       if (mounted) {
         setState(() => _saving = false);
 
-        await showLmDialog<void>(
-          context,
-          builder: (context) => LmDialog(
-            title: 'Your day could not be saved',
-            message: 'Your changes are still here. Try again in a moment.',
-            actions: [
-              LmButton(label: 'OK', onPressed: () => Navigator.pop(context)),
-            ],
-          ),
-        );
+        await showSaveError(context);
       }
       return false;
     }
@@ -96,30 +88,6 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     }
 
     return true;
-  }
-
-  Future<bool> _confirmDiscard(String message) async {
-    final discard = await showLmDialog<bool>(
-      context,
-      builder: (context) => LmDialog(
-        title: 'Discard changes?',
-        message: message,
-        actions: [
-          LmButton(
-            label: 'Discard changes',
-            variant: LmButtonVariant.danger,
-            onPressed: () => Navigator.pop(context, true),
-          ),
-          LmButton(
-            label: 'Cancel',
-            variant: LmButtonVariant.text,
-            onPressed: () => Navigator.pop(context, false),
-          ),
-        ],
-      ),
-    );
-
-    return discard ?? false;
   }
 
   void _leave() {
@@ -141,7 +109,10 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     final hasChanges = ref.read(_provider).value?.hasChanges ?? false;
 
     if (!hasChanges ||
-        await _confirmDiscard('Your changes to this entry won’t be saved.')) {
+        await confirmDiscard(
+          context,
+          'Your changes to this entry won’t be saved.',
+        )) {
       _leave();
     }
   }
